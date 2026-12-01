@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  n8n:
+    image: n8nio/n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./:/host-outputs:ro
+
+  analyst:
+    build: ./analyst
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./演示数据-零售经营数据.csv:/data/orders.csv:ro
+    restart: unless-stopped
+
+# 可选服务（做 V2 增强时再启用：取消注释即可）
+#  mysql:
+#    image: mysql:8
+#    environment:
+#      MYSQL_ROOT_PASSWORD: root123
+#      MYSQL_DATABASE: business
+#    ports:
+#      - "3306:3306"
+#    volumes:
+#      - mysql_data:/var/lib/mysql
+#
+#  qdrant:
+#    image: qdrant/qdrant
+#    ports:
+#      - "6333:6333"
+#    volumes:
+#      - qdrant_data:/qdrant/storage
+
+volumes:
+  n8n_data: {}

@@ -1,0 +1,205 @@
+{
+  "updatedAt": "2026-09-01T14:32:13.941Z",
+  "createdAt": "2026-09-01T14:26:14.003Z",
+  "id": "n8nRag202609010002",
+  "name": "口径入库（RAG）-正确版",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// 口径文档内容直接放在代码里，不依赖任何文件路径\nconst glossary = `\n毛利率 = (销售额 - 成本) / 销售额\\nGMV = 销售额合计\\n客单价 = 销售额 / 订单数\\n退货率 = 退货订单数 / 订单总数\\n渠道：线上 / 线下 / 分销\\n地区：华东 / 华北 / 华南 / 西南 / 东北\n`;\nreturn [{ json: { glossary } }];"
+      },
+      "id": "code-glossary-3",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-pagecontent-1",
+              "name": "pageContent",
+              "value": "={{ $json.glossary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "edit-1",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 200,
+        "chunkOverlap": 20,
+        "options": {}
+      },
+      "id": "split-3",
+      "name": "Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "loader-1",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -80,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "model": "BAAI/bge-m3",
+        "options": {}
+      },
+      "id": "embed-3",
+      "name": "OpenAI Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "a7ufhhSn9C8QJZzg",
+          "name": "OpenAI account 6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "memoryKey": "metric-glossary"
+      },
+      "id": "vs-3",
+      "name": "In Memory Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemoryInsert",
+      "typeVersion": 1,
+      "position": [
+        160,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "In Memory Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "In Memory Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "In Memory Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "7ef98d2b-26e8-4c03-8395-d5918ed7f67d",
+  "activeVersionId": null,
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-09-01T14:26:14.007Z",
+      "createdAt": "2026-09-01T14:26:14.007Z",
+      "role": "workflow:owner",
+      "workflowId": "n8nRag202609010002",
+      "projectId": "JRkrpfIfOMAYb6DA",
+      "project": {
+        "updatedAt": "2026-08-30T08:09:37.074Z",
+        "createdAt": "2026-08-30T06:55:31.967Z",
+        "id": "JRkrpfIfOMAYb6DA",
+        "name": "wstt xtq <13009410058@163.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "62609a07-b1bc-442c-a833-9f360897b303"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

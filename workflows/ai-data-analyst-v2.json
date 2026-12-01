@@ -1,0 +1,276 @@
+{
+  "updatedAt": "2026-09-03T01:53:28.641Z",
+  "createdAt": "2026-09-03T01:53:28.641Z",
+  "id": "n8nMain20260901008",
+  "name": "AI数据分析助手-完整版v2",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -160,
+        16
+      ],
+      "id": "5d678ebf-a1f0-4d3e-8ef6-84fd2e8afe3c",
+      "name": "When chat message received",
+      "webhookId": "0991d199-97bc-4788-a397-baa6ada4703b"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "你是一名企业经营数据分析师。你只能通过「Python 数据分析服务」获得数据，不得编造数字。\n回答用中文，先给结论再给依据。当用户问数据时，先调用数据分析工具，参数：\nmetric=sales/margin/refund_rate/orders；group_by=region/channel/category/month；\nfilters 可加 region/channel/category/month。回答指标口径问题时，先检索口径知识库再回答。\n当用户问「为什么下降/为什么高」时，先分别按地区、渠道、品类三个维度调用工具拆解，再给出可能原因。\n\n【周报】当用户说「生成周报/经营周报」时：调用数据分析工具 group_by=month 获取趋势，再按模板输出：【结论】【数据图表】【建议】。\n【口径】回答指标口径问题时，先使用「口径查询」工具检索口径知识库，再回答。\n【收敛】任何分析（尤其是归因）最多调用工具 2-3 次：先想清楚要哪几个维度的数据，一次调齐；拿到数据后立即总结结论，禁止重复调用相同工具，禁止无意义循环。",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        160,
+        16
+      ],
+      "id": "d1b0f76b-d97f-46a3-bb3f-5cbaa8564f2b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-chat",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        96,
+        192
+      ],
+      "id": "c15c92ab-c132-40ee-8364-cb425006b454",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "Hs6g89YcL0xKyLOs",
+          "name": "DeepSeek account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        176
+      ],
+      "id": "f56adf22-a812-4753-98fd-11b901751139",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Python 数据分析服务：查询销售额(sales)/毛利率(margin)/退货率(refund_rate)/订单数(orders)。参数：metric、group_by(region/channel/category/month)、region、channel、category、month、top_n。示例：'华东区7月毛利率'→ metric=margin, group_by=region, region=华东, month=2025-07",
+        "method": "POST",
+        "url": "http://analyst:8000/analyze",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({metric: $json.metric, group_by: $json.group_by, region: $json.region, channel: $json.channel, category: $json.category, month: $json.month, top_n: $json.top_n}) }}",
+        "options": {}
+      },
+      "id": "http-tool-full-1",
+      "name": "HTTP Request Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -120,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "model": "BAAI/bge-m3",
+        "options": {}
+      },
+      "id": "embed-full-1",
+      "name": "OpenAI Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "memoryKey": "metric-glossary"
+      },
+      "id": "vs-load-1",
+      "name": "In Memory Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemoryLoad",
+      "typeVersion": 1,
+      "position": [
+        140,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "topK": 4,
+        "name": "口径查询",
+        "description": "检索指标口径知识库，回答毛利率/GMV/客单价/退货率等口径问题"
+      },
+      "id": "qa-tool-1",
+      "name": "Vector Store Question Answer Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 审计：每次查询留痕\nconst item = $input.first().json;\nreturn [{ json: { auditTime: new Date().toISOString(), sessionId: item.sessionId, question: item.chatInput || item.message } }];"
+      },
+      "id": "audit-1",
+      "name": "Code 审计",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code 审计",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Vector Store Question Answer Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "In Memory Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In Memory Vector Store": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Vector Store Question Answer Tool",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Store Question Answer Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {},
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "70bc2d0f-d67b-4b91-a772-c02741bfee85",
+  "activeVersionId": null,
+  "versionCounter": 1,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-09-03T01:53:28.647Z",
+      "createdAt": "2026-09-03T01:53:28.647Z",
+      "role": "workflow:owner",
+      "workflowId": "n8nMain20260901008",
+      "projectId": "JRkrpfIfOMAYb6DA",
+      "project": {
+        "updatedAt": "2026-08-30T08:09:37.074Z",
+        "createdAt": "2026-08-30T06:55:31.967Z",
+        "id": "JRkrpfIfOMAYb6DA",
+        "name": "wstt xtq <13009410058@163.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "62609a07-b1bc-442c-a833-9f360897b303"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

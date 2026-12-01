@@ -1,0 +1,30 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs / temp
+*.log
+*.tmp
+*.inspect.ndjson
+
+# n8n local data
+n8n_data/
+*.sqlite
+
+# Secrets
+.env
+.env.*
+
+# Large / unrelated data
+*.zip
+aps_failure_*.csv
